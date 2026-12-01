@@ -1,4 +1,6 @@
-import { element, historyItem, personChip, requestJson, setMessage } from "./common.js";
+import {
+  element, focusDetailHeading, historyItem, markInvalid, personChip, requestJson, setMessage,
+} from "./common.js";
 
 const byId = id => document.getElementById(id);
 const labels = {
@@ -160,6 +162,9 @@ function requirementsSection(inspection, editable) {
     add.addEventListener("click", () => {
       if (!text.value.trim() || !due.value) {
         setMessage("inspection-message", "Escribe el requerimiento y elige su plazo.", "error");
+        // Se marca cada campo vacío; el foco queda en el primero (la descripción si falta).
+        if (!due.value) markInvalid(due, "inspection-message");
+        if (!text.value.trim()) markInvalid(text, "inspection-message");
         return;
       }
       requirementAction(inspection, { action: "add_requirement", requirement_text: text.value, due_date: due.value });
@@ -253,6 +258,7 @@ function showRequirement(requirement) {
     extend.addEventListener("click", () => {
       if (!due.value || due.value <= requirement.due_date) {
         setMessage("inspection-message", "Elige un plazo posterior al actual.", "error");
+        markInvalid(due, "inspection-message");
         return;
       }
       requirementUpdate(requirement, { action: "extend", due_date: due.value }, "Plazo extendido.");
@@ -1065,7 +1071,10 @@ function renderInspections(inspections) {
     button.title = `Inspección #${inspection.id}${inspection.case_number ? ` · Trámite ${inspection.case_number}` : ""}`;
     button.setAttribute("aria-pressed", String(inspection.id === selectedId));
     row.classList.toggle("selected", inspection.id === selectedId);
-    row.addEventListener("click", () => selectInspection(inspection.id));
+    row.addEventListener("click", () => {
+      selectInspection(inspection.id);
+      focusDetailHeading(byId("inspection-detail"));
+    });
     first.append(button);
     if (inspection.case_number && inspection.company_name) {
       first.append(element("span", `Trámite ${inspection.case_number}`, "inspection-row-case"));
@@ -1179,8 +1188,11 @@ function renderMonthPicker() {
     button.classList.toggle("past", key < thisMonth);
     button.classList.toggle("current", key === thisMonth);
     button.setAttribute("aria-pressed", String(key === selected));
-    button.setAttribute("aria-label", `${monthLabel(key)}: ${count} ${count === 1 ? "vencimiento" : "vencimientos"}`);
-    button.append(element("small", monthNames[month - 1]), element("strong", String(count)));
+    // El nombre accesible empieza con el texto visible («enero 3») para que funcione el
+    // control por voz (WCAG 2.5.3); el año y la unidad completan el contexto.
+    button.append(element("small", monthNames[month - 1]), " ", element("strong", String(count)));
+    const unit = element("span", ` ${count === 1 ? "vencimiento" : "vencimientos"} en ${pickerYear}`, "visually-hidden");
+    button.append(unit);
     button.addEventListener("click", () => selectPlanningMonth(key === selected ? "" : key));
     grid.append(button);
   }

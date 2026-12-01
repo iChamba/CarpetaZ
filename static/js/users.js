@@ -1,5 +1,8 @@
 import { extractRecord, previewFile, revealFile } from "./documents.js";
-import { appendYearGroups, element, formatSize, initDirectoryToggle, makeButton, requestJson, setMessage } from "./common.js";
+import {
+  appendYearGroups, element, focusDetailHeading, formatSize, initDirectoryToggle, makeButton, requestJson,
+  setMessage,
+} from "./common.js";
 
 const USER_PAGE_SIZE = 100;
 const FILE_PAGE_SIZE = 100;
@@ -44,7 +47,10 @@ export function initUsers() {
   });
   document.getElementById("user-list").addEventListener("click", event => {
     const button = event.target.closest("button[data-user]");
-    if (button) loadUser(button.dataset.user, 0);
+    if (!button) return;
+    loadUser(button.dataset.user, 0).then(loaded => {
+      if (loaded) focusDetailHeading(document.getElementById("user-profile"));
+    });
   });
   document.getElementById("user-prev").addEventListener("click", () => {
     usersOffset = Math.max(0, usersOffset - USER_PAGE_SIZE);
@@ -252,6 +258,7 @@ function renderUserList() {
     button.type = "button";
     button.className = `user-list-item${user.name === selectedUser ? " active" : ""}`;
     button.dataset.user = user.name;
+    if (user.name === selectedUser) button.setAttribute("aria-current", "true");
     button.append(element("span", user.name, "user-list-name"));
     button.append(element(
       "span",
@@ -323,6 +330,8 @@ async function loadUser(name, offset = 0) {
   selectedUserOffset = offset;
   document.querySelectorAll("#user-list .user-list-item").forEach(button => {
     button.classList.toggle("active", button.dataset.user === name);
+    if (button.dataset.user === name) button.setAttribute("aria-current", "true");
+    else button.removeAttribute("aria-current");
   });
   const profile = document.getElementById("user-profile");
   profile.className = "user-profile empty-state";

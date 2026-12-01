@@ -15,6 +15,27 @@ export function setMessage(id, text = "", kind = "") {
   target.className = `notice${kind ? ` ${kind}` : ""}`;
 }
 
+// Lleva el foco al título del panel de detalle recién abierto, para que el lector de
+// pantalla anuncie qué se abrió y el recorrido con teclado siga desde ahí (WCAG 2.4.3).
+export function focusDetailHeading(container) {
+  const heading = container?.querySelector("h2, h3");
+  if (!heading) return;
+  heading.tabIndex = -1;
+  heading.focus({ preventScroll: false });
+}
+
+// Marca un campo con error de validación del cliente y lo asocia al mensaje que lo
+// explica, para que el lector de pantalla los anuncie juntos (WCAG 3.3.1).
+export function markInvalid(field, messageId) {
+  if (!field) return;
+  field.setAttribute("aria-invalid", "true");
+  if (messageId) field.setAttribute("aria-describedby", messageId);
+  const clear = () => field.removeAttribute("aria-invalid");
+  field.addEventListener("input", clear, { once: true });
+  field.addEventListener("change", clear, { once: true });
+  field.focus();
+}
+
 export async function requestJson(url, options = {}) {
   const response = await fetch(url, options);
   const contentType = response.headers.get("content-type") || "";

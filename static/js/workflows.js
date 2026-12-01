@@ -1,4 +1,6 @@
-import { element, historyItem, makeButton, personChip, requestJson, setMessage } from "./common.js";
+import {
+  element, focusDetailHeading, historyItem, makeButton, markInvalid, personChip, requestJson, setMessage,
+} from "./common.js";
 
 let data;
 let selectedCaseId = null;
@@ -447,9 +449,14 @@ function renderCases() {
     const row = document.createElement("tr");
     row.className = "workflow-case-row";
     if (item.id === selectedCaseId) row.classList.add("selected");
-    row.addEventListener("click", () => selectCase(item.id));
+    row.dataset.caseId = String(item.id);
+    row.addEventListener("click", () => selectCase(item.id, true));
     const type = element("td");
-    type.append(element("span", item.workflow_name, "workflow-row-title"));
+    // Botón real para que el trámite se pueda abrir con teclado (WCAG 2.1.1).
+    const open = element("button", item.workflow_name, "inspection-row-title workflow-row-title");
+    open.type = "button";
+    open.setAttribute("aria-pressed", String(item.id === selectedCaseId));
+    type.append(open);
     if (item.request_type) {
       const tag = element("span", requestTypeLabels[item.request_type] || item.request_type,
         "inspection-request-tag workflow-request-tag");
@@ -957,6 +964,7 @@ function renderTransitions() {
         const [kind, id] = assignmentSelect.value ? assignmentSelect.value.split(":") : ["", ""];
         if (!id) {
           setMessage("workflow-message", "Selecciona una persona o grupo para asignar.", "error");
+          markInvalid(assignmentSelect, "workflow-message");
           return;
         }
         performAction("/api/workflow/cases/assignment", {
@@ -1095,13 +1103,13 @@ function renderTransitions() {
         button.addEventListener("click", () => {
           if (inspectionActions && transition.to_stage_key === "carga_datos" && !comment.value.trim()) {
             setMessage("workflow-message", "Ingresa el motivo de la observación.", "error");
-            comment.focus();
+            markInvalid(comment, "workflow-message");
             return;
           }
           if (inspectionActions && transition.to_stage_key === "rechazado") {
             if (!comment.value.trim()) {
               setMessage("workflow-message", "Ingresa el motivo del rechazo.", "error");
-              comment.focus();
+              markInvalid(comment, "workflow-message");
               return;
             }
             if (!window.confirm("El trámite quedará rechazado y finalizado. ¿Confirmas el rechazo?")) return;
@@ -1372,10 +1380,11 @@ async function performAction(url, body) {
   }
 }
 
-async function selectCase(id) {
+async function selectCase(id, moveFocus = false) {
   selectedCaseId = id;
   try {
     await loadWorkflowData();
+    if (moveFocus) focusDetailHeading(byId("workflow-case-detail"));
   } catch (error) {
     setMessage("workflow-message", error.message, "error");
   }
@@ -1482,6 +1491,7 @@ export function initWorkflows() {
       );
       if (!["yes", "no"].includes(applicationData.digital_signature)) {
         setMessage("workflow-message", "Indica si tiene firma digital.", "error");
+        markInvalid(applicationFields.querySelector('[name="digital_signature"]'), "workflow-message");
         return;
       }
       applicationData.digital_signature = applicationData.digital_signature === "yes";

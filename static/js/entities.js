@@ -1,5 +1,6 @@
 import {
   element,
+  focusDetailHeading,
   formatSize,
   initDirectoryToggle,
   makeButton,
@@ -61,7 +62,10 @@ export function initEntities() {
   });
   document.getElementById("entity-list").addEventListener("click", event => {
     const button = event.target.closest("button[data-entity]");
-    if (button) loadEntity(button.dataset.entity);
+    if (!button) return;
+    loadEntity(button.dataset.entity).then(loaded => {
+      if (loaded) focusDetailHeading(document.getElementById("entity-profile"));
+    });
   });
   document.getElementById("entity-profile").addEventListener("click", handleEntityAction);
   document.getElementById("import-entity-licenses").addEventListener("click", startEntityImport);
@@ -191,6 +195,7 @@ function renderEntityList() {
     button.type = "button";
     button.className = `user-list-item${entity.name === selectedEntity ? " active" : ""}`;
     button.dataset.entity = entity.name;
+    if (entity.name === selectedEntity) button.setAttribute("aria-current", "true");
     button.append(element("span", entity.name, "user-list-name"));
     button.append(element(
       "span",
@@ -895,7 +900,14 @@ function equipmentTable(items, data, container, mode) {
     "Próxima inspección", "Estado", "Equipos", "Planilla"];
   if (mode === "suggested" && data.can_link) headings.unshift("");
   if (mode === "linked" && data.can_link) headings.push("");
-  for (const heading of headings) head.append(element("th", heading));
+  for (const heading of headings) {
+    const cell = element("th");
+    cell.scope = "col";
+    // Las columnas de casillas y acciones no tienen título visible, pero sí para el lector.
+    if (heading) cell.textContent = heading;
+    else cell.append(element("span", mode === "suggested" ? "Asociar" : "Acciones", "visually-hidden"));
+    head.append(cell);
+  }
   const thead = element("thead");
   thead.append(head);
   const body = element("tbody");

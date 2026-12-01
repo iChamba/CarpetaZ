@@ -120,3 +120,7 @@ La base local conserva los datos extraídos, trámites, cuentas, sesiones y meta
 ## Exportación a Excel
 
 El Excel exportado incluye una fila por registro de autorización individual y los equipos en una celda multilínea; no incluye las licencias de operación. Los libros existentes no se pueden descargar ni editar desde la aplicación.
+
+## Accesibilidad
+
+CarpetaZ busca cumplir WCAG 2.2 nivel AA, según los lineamientos de AGESIC. La declaración de accesibilidad está en [`docs/DECLARACION_ACCESIBILIDAD.md`](docs/DECLARACION_ACCESIBILIDAD.md) (también se muestra en ⚙ Configuración) y el detalle de la auditoría, en [`docs/AUDITORIA_ACCESIBILIDAD.md`](docs/AUDITORIA_ACCESIBILIDAD.md).

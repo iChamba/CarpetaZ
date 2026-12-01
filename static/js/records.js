@@ -214,11 +214,12 @@ async function loadLicenseRecords(offset = licenseOffset) {
       row.append(statusCell);
       const sources = document.createElement("td");
       for (const documentSource of license.documents) {
-        const link = element("a", documentSource.name);
+        // Un enlace por renglón con alto mínimo de 24 px (WCAG 2.5.8).
+        const link = element("a", documentSource.name, "license-source-link");
         link.href = `/api/entity/preview?path=${encodeURIComponent(documentSource.path)}`;
         link.target = "_blank";
         link.rel = "noopener noreferrer";
-        sources.append(link, document.createElement("br"));
+        sources.append(link);
       }
       row.append(sources);
       body.append(row);
