@@ -15,6 +15,15 @@ export function setMessage(id, text = "", kind = "") {
   target.className = `notice${kind ? ` ${kind}` : ""}`;
 }
 
+// Lleva el foco al título del panel de detalle recién abierto, para que el lector de
+// pantalla anuncie qué se abrió y el recorrido con teclado siga desde ahí (WCAG 2.4.3).
+export function focusDetailHeading(container) {
+  const heading = container?.querySelector("h2, h3");
+  if (!heading) return;
+  heading.tabIndex = -1;
+  heading.focus({ preventScroll: false });
+}
+
 export async function requestJson(url, options = {}) {
   const response = await fetch(url, options);
   const contentType = response.headers.get("content-type") || "";

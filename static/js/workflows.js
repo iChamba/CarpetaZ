@@ -1,4 +1,6 @@
-import { element, historyItem, makeButton, personChip, requestJson, setMessage } from "./common.js";
+import {
+  element, focusDetailHeading, historyItem, makeButton, personChip, requestJson, setMessage,
+} from "./common.js";
 
 let data;
 let selectedCaseId = null;
@@ -447,9 +449,14 @@ function renderCases() {
     const row = document.createElement("tr");
     row.className = "workflow-case-row";
     if (item.id === selectedCaseId) row.classList.add("selected");
-    row.addEventListener("click", () => selectCase(item.id));
+    row.dataset.caseId = String(item.id);
+    row.addEventListener("click", () => selectCase(item.id, true));
     const type = element("td");
-    type.append(element("span", item.workflow_name, "workflow-row-title"));
+    // Botón real para que el trámite se pueda abrir con teclado (WCAG 2.1.1).
+    const open = element("button", item.workflow_name, "inspection-row-title workflow-row-title");
+    open.type = "button";
+    open.setAttribute("aria-pressed", String(item.id === selectedCaseId));
+    type.append(open);
     if (item.request_type) {
       const tag = element("span", requestTypeLabels[item.request_type] || item.request_type,
         "inspection-request-tag workflow-request-tag");
@@ -1372,10 +1379,11 @@ async function performAction(url, body) {
   }
 }
 
-async function selectCase(id) {
+async function selectCase(id, moveFocus = false) {
   selectedCaseId = id;
   try {
     await loadWorkflowData();
+    if (moveFocus) focusDetailHeading(byId("workflow-case-detail"));
   } catch (error) {
     setMessage("workflow-message", error.message, "error");
   }

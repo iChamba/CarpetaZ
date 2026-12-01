@@ -36,7 +36,7 @@ Solo para desarrollo (`requirements-dev.txt`, no se instala en el servidor):
 |---|---|---|---|
 | ruff | 0.17.6 | MIT | Revisión estática del código (`pyproject.toml`) |
 
-La interfaz web (`static/`) no usa bibliotecas, frameworks ni fuentes de terceros: es HTML, CSS y JavaScript propios, sin CDN. Las pruebas (`tests/`) usan solo `unittest` de la biblioteca estándar y Node.js para cinco pruebas `.mjs` de la interfaz.
+La interfaz web (`static/`) no usa bibliotecas, frameworks ni fuentes de terceros: es HTML, CSS y JavaScript propios, sin CDN. Las pruebas (`tests/`) usan solo `unittest` de la biblioteca estándar y Node.js para seis pruebas `.mjs` de la interfaz.
 
 ## 3. Observaciones para IT
 

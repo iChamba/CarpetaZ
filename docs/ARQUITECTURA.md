@@ -146,7 +146,7 @@ Los requisitos de seguridad institucionales (punto 4.12 de los lineamientos) est
 
 ## 9. Calidad y pruebas
 
-- 15 archivos de pruebas en `tests/`: 10 de Python (`unittest`), entre ellos `test_security.py`, `test_backup.py` y `test_performance.py`, y 5 de JavaScript (`.mjs`, con Node.js).
+- 16 archivos de pruebas en `tests/`: 10 de Python (`unittest`), entre ellos `test_security.py`, `test_backup.py` y `test_performance.py`, y 6 de JavaScript (`.mjs`, con Node.js), entre ellos `test_accessibility.mjs` (controles de WCAG 2.2 AA).
 - Ejecución: `.venv\Scripts\python.exe -m unittest discover -s tests -v` (206 pruebas de Python al 1/12/2026).
 - Revisión estática con `ruff` (`pyproject.toml`): reglas E, W, F y B, sin observaciones pendientes.
 - Los errores inesperados se registran con su traza en `appdata/servidor.log` (rotación de 1 MB, 3 archivos) y el usuario recibe un mensaje genérico.

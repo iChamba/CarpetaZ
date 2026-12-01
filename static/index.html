@@ -8,6 +8,7 @@
   <link rel="stylesheet" href="/styles.css">
 </head>
 <body>
+  <a class="skip-link" href="#contenido">Saltar al contenido</a>
   <header class="topbar">
     <div>
       <h1>CarpetaZ</h1>
@@ -20,7 +21,7 @@
         <button type="button" class="button secondary" id="workflow-logout">Cerrar sesión</button>
       </div>
       <div class="notice" id="session-message" role="status"></div>
-      <div class="index-status" id="catalog-status" role="status">Comprobando catálogo…</div>
+      <div class="index-status" id="catalog-status">Comprobando catálogo…</div>
     </div>
   </header>
 
@@ -32,7 +33,7 @@
     <button class="tab" data-tab="records">Datos extraídos</button>
   </nav>
 
-  <main>
+  <main id="contenido" tabindex="-1">
     <section class="pane" id="pane-settings">
       <div class="section-heading">
         <div><h2>Configuración</h2><p>Ajustes de tu cuenta.</p></div>
@@ -127,7 +128,7 @@
             <p class="form-help">Las inspecciones aparecen al completar el checklist previo y agendar fecha, hora y lugar.</p>
           </section>
         </div>
-        <section id="inspection-detail" class="workflow-detail empty-state" aria-live="polite">Selecciona una inspección para ver sus datos.</section>
+        <section id="inspection-detail" class="workflow-detail empty-state">Selecciona una inspección para ver sus datos.</section>
       </div>
       </div>
       <datalist id="inspection-entity-options"></datalist>
@@ -206,13 +207,14 @@
       </section>
     </section>
 
-    <section class="pane" id="pane-users">
+    <section class="pane" id="pane-users" aria-labelledby="pane-users-title">
+      <h2 class="visually-hidden" id="pane-users-title">Usuarios</h2>
       <div class="catalog-toolbar">
         <form id="user-filter" class="inline-form">
           <input id="user-query" type="search" placeholder="Buscar usuario" aria-label="Buscar usuario">
           <button type="submit" class="button primary">Buscar</button>
         </form>
-        <div class="user-filters" aria-label="Filtros de usuarios">
+        <div class="user-filters" role="group" aria-label="Filtros de usuarios">
           <label>
             Autorización
             <select id="user-authorization-filter">
@@ -262,7 +264,7 @@
             </div>
           </div>
         </aside>
-        <section id="user-profile" class="user-profile empty-state" aria-live="polite">
+        <section id="user-profile" class="user-profile empty-state">
           Selecciona una carpeta para abrir la ficha del usuario.
         </section>
       </div>
@@ -461,13 +463,14 @@
       </details>
     </section>
 
-    <section class="pane" id="pane-entities">
+    <section class="pane" id="pane-entities" aria-labelledby="pane-entities-title">
+      <h2 class="visually-hidden" id="pane-entities-title">Entidades usuarias</h2>
       <div class="catalog-toolbar">
         <form id="entity-filter" class="inline-form">
           <input id="entity-query" type="search" placeholder="Buscar institución" aria-label="Buscar institución">
           <button type="submit" class="button primary">Buscar</button>
         </form>
-        <div class="entity-filters" aria-label="Filtros de entidades">
+        <div class="entity-filters" role="group" aria-label="Filtros de entidades">
           <label>Práctica
             <select id="entity-practice-filter"><option value="">Todas las prácticas</option></select>
           </label>
@@ -519,7 +522,7 @@
             </div>
           </div>
         </aside>
-        <section id="entity-profile" class="user-profile empty-state" aria-live="polite">
+        <section id="entity-profile" class="user-profile empty-state">
           Selecciona una institución para revisar sus documentos.
         </section>
       </div>
@@ -540,10 +543,10 @@
       <section class="workflow-records-section">
         <h3>Trámites por estado</h3>
         <div class="notice" id="workflow-records-message" role="status"></div>
-        <div id="workflow-records-groups" class="records-summary" aria-label="Resumen de trámites"></div>
+        <div id="workflow-records-groups" class="records-summary" role="group" aria-label="Resumen de trámites"></div>
       </section>
       <h3>Autorizaciones individuales</h3>
-      <div id="records-summary" class="records-summary" aria-label="Resumen de autorizaciones"></div>
+      <div id="records-summary" class="records-summary" role="group" aria-label="Resumen de autorizaciones"></div>
       <details class="records-list-toggle">
         <summary>Lista de usuarios</summary>
         <div class="pagination">
@@ -570,7 +573,7 @@
         <h3>Licencias de operación por práctica</h3>
         <p>Se muestran las licencias procesadas de entidades usuarias.</p>
         <div class="notice" id="license-records-message" role="status"></div>
-        <div id="license-records-summary" class="records-summary" aria-label="Resumen de licencias"></div>
+        <div id="license-records-summary" class="records-summary" role="group" aria-label="Resumen de licencias"></div>
         <details class="records-list-toggle">
           <summary>Lista de licencias de entidades</summary>
           <div id="license-records"></div>

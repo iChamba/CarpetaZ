@@ -1,4 +1,4 @@
-import { element, historyItem, personChip, requestJson, setMessage } from "./common.js";
+import { element, focusDetailHeading, historyItem, personChip, requestJson, setMessage } from "./common.js";
 
 const byId = id => document.getElementById(id);
 const labels = {
@@ -1065,7 +1065,10 @@ function renderInspections(inspections) {
     button.title = `Inspección #${inspection.id}${inspection.case_number ? ` · Trámite ${inspection.case_number}` : ""}`;
     button.setAttribute("aria-pressed", String(inspection.id === selectedId));
     row.classList.toggle("selected", inspection.id === selectedId);
-    row.addEventListener("click", () => selectInspection(inspection.id));
+    row.addEventListener("click", () => {
+      selectInspection(inspection.id);
+      focusDetailHeading(byId("inspection-detail"));
+    });
     first.append(button);
     if (inspection.case_number && inspection.company_name) {
       first.append(element("span", `Trámite ${inspection.case_number}`, "inspection-row-case"));
@@ -1179,8 +1182,11 @@ function renderMonthPicker() {
     button.classList.toggle("past", key < thisMonth);
     button.classList.toggle("current", key === thisMonth);
     button.setAttribute("aria-pressed", String(key === selected));
-    button.setAttribute("aria-label", `${monthLabel(key)}: ${count} ${count === 1 ? "vencimiento" : "vencimientos"}`);
-    button.append(element("small", monthNames[month - 1]), element("strong", String(count)));
+    // El nombre accesible empieza con el texto visible («enero 3») para que funcione el
+    // control por voz (WCAG 2.5.3); el año y la unidad completan el contexto.
+    button.append(element("small", monthNames[month - 1]), " ", element("strong", String(count)));
+    const unit = element("span", ` ${count === 1 ? "vencimiento" : "vencimientos"} en ${pickerYear}`, "visually-hidden");
+    button.append(unit);
     button.addEventListener("click", () => selectPlanningMonth(key === selected ? "" : key));
     grid.append(button);
   }

@@ -17,7 +17,16 @@ window.addEventListener("users-stale", () => {
 });
 
 function activateTab(name, load = true) {
-  tabs.forEach(tab => tab.classList.toggle("active", tab.dataset.tab === name));
+  tabs.forEach(tab => {
+    const active = tab.dataset.tab === name;
+    tab.classList.toggle("active", active);
+    // El lector de pantalla anuncia cuál es la sección activa (WCAG 4.1.2).
+    if (active) tab.setAttribute("aria-current", "page");
+    else tab.removeAttribute("aria-current");
+  });
+  const settings = document.getElementById("settings-open");
+  if (name === "settings") settings.setAttribute("aria-current", "page");
+  else settings.removeAttribute("aria-current");
   panes.forEach(pane => pane.classList.toggle("active", pane.id === `pane-${name}`));
   if (!load) return;
   if (name === "users") loadTabOnce(name, loadUsers);
