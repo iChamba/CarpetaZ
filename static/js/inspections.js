@@ -1,4 +1,6 @@
-import { element, focusDetailHeading, historyItem, personChip, requestJson, setMessage } from "./common.js";
+import {
+  element, focusDetailHeading, historyItem, markInvalid, personChip, requestJson, setMessage,
+} from "./common.js";
 
 const byId = id => document.getElementById(id);
 const labels = {
@@ -160,6 +162,9 @@ function requirementsSection(inspection, editable) {
     add.addEventListener("click", () => {
       if (!text.value.trim() || !due.value) {
         setMessage("inspection-message", "Escribe el requerimiento y elige su plazo.", "error");
+        // Se marca cada campo vacío; el foco queda en el primero (la descripción si falta).
+        if (!due.value) markInvalid(due, "inspection-message");
+        if (!text.value.trim()) markInvalid(text, "inspection-message");
         return;
       }
       requirementAction(inspection, { action: "add_requirement", requirement_text: text.value, due_date: due.value });
@@ -253,6 +258,7 @@ function showRequirement(requirement) {
     extend.addEventListener("click", () => {
       if (!due.value || due.value <= requirement.due_date) {
         setMessage("inspection-message", "Elige un plazo posterior al actual.", "error");
+        markInvalid(due, "inspection-message");
         return;
       }
       requirementUpdate(requirement, { action: "extend", due_date: due.value }, "Plazo extendido.");

@@ -176,7 +176,7 @@ main { width: 100%; margin: 0; padding: 24px var(--layout-gutter) 48px; }
 .workflow-case-tab:focus-visible { outline: 2px solid var(--color-focus); outline-offset: 2px; }
 .workflow-case-tab[aria-pressed="true"] { border-color: var(--color-primary); color: #fff; background: var(--color-primary); }
 .workflow-case-tab-count { min-width: 22px; padding: 1px 7px; border-radius: 999px; background: #e8f0fb; color: var(--color-brand); font-size: .76rem; text-align: center; }
-.workflow-case-tab[aria-pressed="true"] .workflow-case-tab-count { background: rgb(255 255 255 / 22%); color: #fff; }
+.workflow-case-tab[aria-pressed="true"] .workflow-case-tab-count { background: rgb(255 255 255 / 12%); color: #fff; box-shadow: inset 0 0 0 1px rgb(255 255 255 / 45%); }
 .workflow-table { min-width: 720px; }
 .workflow-list-heading { margin-bottom: 4px; }
 .workflow-list-heading .inspection-section-heading { margin: 0; }
@@ -728,6 +728,17 @@ tr:last-child td { border-bottom: 0; }
 .skip-link:focus { transform: none; }
 /* Texto solo para lectores de pantalla. */
 .visually-hidden { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
+/* Los segmentos internos de fecha y hora reciben el foco; se marca el campo entero (2.4.7). */
+input[type="date"]:focus-within, input[type="time"]:focus-within { outline: 3px solid var(--color-focus); outline-offset: 1px; border-color: #3b82f6; }
+/* La vista previa PDF con el foco dentro (lo marca main.js, el iframe no cumple :focus). */
+iframe.frame-focused { outline: 3px solid var(--color-focus); outline-offset: 2px; }
+/* Campo con error de validación (3.3.1, junto con aria-invalid y aria-describedby). */
+[aria-invalid="true"] { border-color: var(--color-danger) !important; }
+/* Casillas y opciones más grandes y fáciles de ver. */
+input[type="checkbox"], input[type="radio"] { width: 18px; height: 18px; accent-color: var(--color-primary); }
+/* Declaración de accesibilidad en Configuración. */
+.settings-panel + .settings-panel { margin-top: 16px; }
+.accessibility-statement p { margin: 0 0 8px; line-height: 1.5; }
 /* Objetivos de al menos 24 px (2.5.8). */
 .license-source-link { display: block; min-height: 24px; padding: 3px 0; }
 /* Sin transiciones para quien pidió reducir el movimiento. */

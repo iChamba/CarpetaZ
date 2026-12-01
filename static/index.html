@@ -48,6 +48,12 @@
         </form>
         <div class="notice" id="password-message" role="status"></div>
       </section>
+      <section class="workflow-create-panel settings-panel accessibility-statement" aria-labelledby="accessibility-title">
+        <h3 id="accessibility-title">Accesibilidad</h3>
+        <p>CarpetaZ busca cumplir las Pautas de Accesibilidad para el Contenido Web (WCAG) 2.2 nivel AA, según los lineamientos de AGESIC.</p>
+        <p>Estado: <strong>parcialmente conforme</strong>. Se puede usar con teclado y con lector de pantalla. Los documentos PDF que se muestran en la vista previa son los originales de cada carpeta y su accesibilidad depende de quien los generó.</p>
+        <p>Si encuentras una barrera de accesibilidad, avisa al administrador de CarpetaZ indicando la pantalla y lo que intentabas hacer.</p>
+      </section>
     </section>
 
     <section class="pane" id="pane-inspections">
@@ -116,9 +122,9 @@
               <button type="button" class="workflow-case-tab" data-calendar-mode="requirements" aria-pressed="false">Calendario de requerimientos</button>
             </div>
             <div class="inspection-calendar-nav">
-              <button type="button" class="inspection-calendar-arrow" id="inspection-prev-month" aria-label="Mes anterior" title="Mes anterior">‹</button>
+              <button type="button" class="inspection-calendar-arrow" id="inspection-prev-month" title="Mes anterior"><span aria-hidden="true">‹</span><span class="visually-hidden">Mes anterior</span></button>
               <strong id="inspection-month" aria-live="polite"></strong>
-              <button type="button" class="inspection-calendar-arrow" id="inspection-next-month" aria-label="Mes siguiente" title="Mes siguiente">›</button>
+              <button type="button" class="inspection-calendar-arrow" id="inspection-next-month" title="Mes siguiente"><span aria-hidden="true">›</span><span class="visually-hidden">Mes siguiente</span></button>
               <button type="button" class="button secondary small inspection-calendar-today" id="inspection-today">Hoy</button>
             </div>
             <table class="inspection-calendar-grid">

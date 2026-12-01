@@ -1,4 +1,4 @@
-import { lastUpdateText, requestJson, setMessage } from "./common.js";
+import { lastUpdateText, markInvalid, requestJson, setMessage } from "./common.js";
 import { initRecords, loadRecords, loadWorkflowRecords } from "./records.js";
 import { initUsers, invalidateLoadedUsers, loadUsers, openLinkedUser } from "./users.js";
 import { initEntities, loadEntities, openLinkedEntity } from "./entities.js";
@@ -28,6 +28,10 @@ function activateTab(name, load = true) {
   if (name === "settings") settings.setAttribute("aria-current", "page");
   else settings.removeAttribute("aria-current");
   panes.forEach(pane => pane.classList.toggle("active", pane.id === `pane-${name}`));
+  // El título de la ventana dice en qué sección se está (WCAG 2.4.2).
+  const activeTab = tabs.find(tab => tab.dataset.tab === name);
+  const section = name === "settings" ? "Configuración" : activeTab?.textContent.trim();
+  if (section) document.title = `${section} · CarpetaZ`;
   if (!load) return;
   if (name === "users") loadTabOnce(name, loadUsers);
   if (name === "workflows") loadTabOnce(name, loadWorkflows);
@@ -57,6 +61,7 @@ document.getElementById("password-form").addEventListener("submit", async event 
   const values = Object.fromEntries(new FormData(form));
   if (values.new_password !== values.confirm_password) {
     setMessage("password-message", "La nueva contraseña y su confirmación no coinciden.", "error");
+    markInvalid(form.elements.confirm_password, "password-message");
     return;
   }
   const button = form.querySelector("button");
@@ -81,6 +86,17 @@ window.addEventListener("workflow-open-linked-profile", async event => {
   const token = Symbol(kind);
   tabLoadTokens.set(kind, token);
   if (!await open(name) && tabLoadTokens.get(kind) === token) loadedTabs.delete(kind);
+});
+// Un iframe no recibe :focus cuando el foco entra en su documento: si la ventana pierde
+// el foco y queda activo un iframe (la vista previa PDF), se marca para mostrar el
+// indicador de foco (WCAG 2.4.7).
+window.addEventListener("blur", () => {
+  window.setTimeout(() => {
+    const frame = document.activeElement;
+    if (!frame || frame.tagName !== "IFRAME") return;
+    frame.classList.add("frame-focused");
+    window.addEventListener("focus", () => frame.classList.remove("frame-focused"), { once: true });
+  });
 });
 initUsers();
 initEntities();

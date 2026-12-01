@@ -58,7 +58,7 @@ Aun así, **hoy no cumple AA**: hay 1 problema crítico, 5 importantes y varios 
 
 - 1.1.1: no hay imágenes de contenido sin texto alternativo (los íconos están ocultos con `aria-hidden`).
 - 1.3.5: los campos de usuario y contraseña tienen `autocomplete`.
-- 2.4.2: hay título de página.
+- 2.4.2: hay título de página (desde la segunda revisión, además dice la sección activa).
 - 3.1.1: el idioma está declarado.
 - 2.3: no hay animaciones (solo transiciones de 0,12 s).
 - 4.1.2: el diálogo del visor de PDF tiene nombre.
@@ -95,13 +95,32 @@ Después de las correcciones conviene una prueba con NVDA (gratuito) y teclado p
 | M1 | Corregido | Usuarios y Entidades tienen un `h2` (solo para lectores de pantalla, para no cambiar el diseño). |
 | M2 | Corregido | Los botones de meses muestran «enero 3» y su nombre accesible es «enero 3 vencimientos en 2026». |
 | M3 | Corregido | Las columnas sin título tienen un título oculto («Asociar», «Acciones»); los grupos con nombre tienen `role="group"`. |
-| M4 | Parcial | Los campos obligatorios usan la validación del navegador, que marca el campo y lo anuncia; los errores del servidor se anuncian en el mensaje de estado. Falta asociar cada error del servidor a su campo (requiere que el servidor devuelva el campo con error). |
+| M4 | Parcial | Los campos obligatorios usan la validación del navegador, que marca el campo y lo anuncia. Los errores que detecta la interfaz (confirmación de contraseña, reasignación sin persona, motivo de observación o rechazo vacío, firma digital sin indicar, requerimiento sin texto o plazo, plazo no posterior) marcan el campo con `aria-invalid`, lo asocian al mensaje con `aria-describedby`, le dan un borde rojo y le pasan el foco (`markInvalid` en `common.js`). Falta asociar cada error del servidor a su campo (requiere que el servidor devuelva el campo con error). |
 | M5 | Corregido | La página ya no se desborda a 320 px (el ancho mínimo era 360 px). Las tablas anchas conservan su desplazamiento propio, que WCAG permite. |
 | M6 | Corregido | Enlace «Saltar al contenido», visible al recibir el foco. |
-| M7 | Pendiente | Aviso antes de que venza la sesión de 12 horas. Se puede agregar más adelante; no es un incumplimiento. |
+| M7 | Pendiente | Aviso antes de que venza la sesión de 12 horas. Se puede agregar más adelante; figura como excepción en la declaración de accesibilidad. |
 
 Además, con «reducir movimiento» activado en el sistema se desactivan las transiciones.
 
 **Pruebas:** `tests/test_accessibility.mjs` (11 pruebas) controla que no vuelvan atrás el contraste de los tokens, el foco, el enlace de salto, el idioma, los títulos h2, los roles, los paneles sin `aria-live`, el botón de cada trámite, el foco al detalle y `aria-current`. Se ejecuta con las demás pruebas de la interfaz: `node --test tests/test_accessibility.mjs` (o todas las `.mjs`).
 
 **Falta para declarar conformidad:** prueba con lector de pantalla (NVDA) y teclado por una persona, sobre los flujos principales: iniciar sesión, crear y avanzar un trámite, completar una inspección y buscar un usuario o una entidad.
+
+## Segunda revisión (1 de diciembre de 2026)
+
+Detalles que quedaban después de la primera corrección:
+
+| Criterio | Qué se hizo |
+|---|---|
+| Declaración | Sección «Accesibilidad» en ⚙ Configuración y `docs/DECLARACION_ACCESIBILIDAD.md` (WCAG 2.2 AA, Decreto 406/022, estado «parcialmente conforme», excepciones, fecha, método y contacto), enlazada desde el README. |
+| 3.3.1 Identificación de errores | Ver M4: los errores de validación de la interfaz quedan asociados a su campo. |
+| 1.4.3 Contraste | El contador de la pestaña de filtro seleccionada tenía blanco sobre un fondo blanco al 22 % sobre `#1d4ed8` (4,24:1). Ahora el fondo es al 12 % (5,25:1) con un borde interior blanco para que se siga viendo la pastilla. |
+| 2.4.7 Foco visible | Los campos de fecha y hora muestran el contorno de foco aunque el foco esté en sus segmentos internos (`:focus-within`). La vista previa PDF muestra el contorno cuando el foco entra en el documento (`frame-focused`, desde `main.js`). |
+| 2.4.2 Titulado de páginas | El título de la ventana dice la sección activa: «Mis Trámites · CarpetaZ», «Configuración · CarpetaZ», etc. |
+| 2.5.3 Etiqueta en el nombre | Las flechas del calendario ya no tienen un `aria-label` distinto de lo que se ve: el símbolo ‹ › está oculto para el lector y el nombre «Mes anterior» / «Mes siguiente» es texto oculto visualmente. Esto también elimina los 4 avisos de axe de la primera revisión. |
+| 4.1.2 | Los grupos de filtros y resúmenes ya tenían `role="group"` desde la primera corrección. |
+| Objetivos | Casillas y botones de opción de 18 × 18 px con el color principal. |
+
+**Nueva pasada de axe** sobre las mismas 12 pantallas (copia aislada de la aplicación y de la base, borrada después): **0 incumplimientos** y 1 aviso «a revisar» (axe no pudo calcular el fondo de un título del historial de una inspección por un pseudoelemento; a simple vista el contraste es correcto). Se comprobó además en el navegador: el título de la ventana por sección, la declaración en Configuración, `aria-invalid` + `aria-describedby` + foco + borde rojo en la confirmación de contraseña, el contorno de foco de 3 px en un campo de fecha, casillas de 18 px, el recorrido con teclado de Mis Trámites y el reflujo a 320 px. El contorno de la vista previa PDF se revisó en el código; conviene confirmarlo a mano en Chrome con Tab hasta el visor.
+
+**Pruebas:** `tests/test_accessibility.mjs` suma controles para la declaración, la asociación de errores, el título por sección y las flechas del calendario.

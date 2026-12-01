@@ -1,5 +1,5 @@
 import {
-  element, focusDetailHeading, historyItem, makeButton, personChip, requestJson, setMessage,
+  element, focusDetailHeading, historyItem, makeButton, markInvalid, personChip, requestJson, setMessage,
 } from "./common.js";
 
 let data;
@@ -964,6 +964,7 @@ function renderTransitions() {
         const [kind, id] = assignmentSelect.value ? assignmentSelect.value.split(":") : ["", ""];
         if (!id) {
           setMessage("workflow-message", "Selecciona una persona o grupo para asignar.", "error");
+          markInvalid(assignmentSelect, "workflow-message");
           return;
         }
         performAction("/api/workflow/cases/assignment", {
@@ -1102,13 +1103,13 @@ function renderTransitions() {
         button.addEventListener("click", () => {
           if (inspectionActions && transition.to_stage_key === "carga_datos" && !comment.value.trim()) {
             setMessage("workflow-message", "Ingresa el motivo de la observación.", "error");
-            comment.focus();
+            markInvalid(comment, "workflow-message");
             return;
           }
           if (inspectionActions && transition.to_stage_key === "rechazado") {
             if (!comment.value.trim()) {
               setMessage("workflow-message", "Ingresa el motivo del rechazo.", "error");
-              comment.focus();
+              markInvalid(comment, "workflow-message");
               return;
             }
             if (!window.confirm("El trámite quedará rechazado y finalizado. ¿Confirmas el rechazo?")) return;
@@ -1490,6 +1491,7 @@ export function initWorkflows() {
       );
       if (!["yes", "no"].includes(applicationData.digital_signature)) {
         setMessage("workflow-message", "Indica si tiene firma digital.", "error");
+        markInvalid(applicationFields.querySelector('[name="digital_signature"]'), "workflow-message");
         return;
       }
       applicationData.digital_signature = applicationData.digital_signature === "yes";

@@ -107,3 +107,49 @@ test("2.4.3: al abrir un trámite el foco pasa al detalle", () => {
 test("4.1.2: la pestaña activa se anuncia con aria-current", () => {
   assert.match(main, /tab\.setAttribute\("aria-current", "page"\)/);
 });
+
+const common = read("js/common.js");
+const inspections = read("js/inspections.js");
+
+test("Declaración de accesibilidad en Configuración y en docs", () => {
+  const settings = html.slice(html.indexOf('id="pane-settings"'), html.indexOf('id="pane-inspections"'));
+  assert.match(settings, /class="[^"]*accessibility-statement" aria-labelledby="accessibility-title"/);
+  assert.match(settings, /<h3 id="accessibility-title">Accesibilidad<\/h3>/);
+  assert.match(settings, /WCAG\) 2\.2 nivel AA/);
+  assert.match(settings, /<strong>parcialmente conforme<\/strong>/);
+  const statement = readFileSync(new URL("../docs/DECLARACION_ACCESIBILIDAD.md", import.meta.url), "utf8");
+  assert.match(statement, /406\/022/);
+  assert.match(statement, /parcialmente conforme/i);
+  const readme = readFileSync(new URL("../README.md", import.meta.url), "utf8");
+  assert.match(readme, /docs\/DECLARACION_ACCESIBILIDAD\.md/);
+});
+
+test("3.3.1: los errores de validación quedan asociados a su campo", () => {
+  assert.match(common, /export function markInvalid\(field, messageId\)/);
+  assert.match(common, /setAttribute\("aria-invalid", "true"\)/);
+  assert.match(common, /setAttribute\("aria-describedby", messageId\)/);
+  assert.match(main, /markInvalid\(form\.elements\.confirm_password, "password-message"\)/);
+  assert.match(workflows, /markInvalid\(assignmentSelect, "workflow-message"\)/);
+  assert.equal(workflows.match(/markInvalid\(comment, "workflow-message"\)/g)?.length, 2);
+  assert.doesNotMatch(workflows, /comment\.focus\(\)/);
+  assert.match(workflows, /markInvalid\(applicationFields\.querySelector\('\[name="digital_signature"\]'\), "workflow-message"\)/);
+  assert.match(inspections, /if \(!due\.value\) markInvalid\(due, "inspection-message"\)/);
+  assert.match(inspections, /if \(!text\.value\.trim\(\)\) markInvalid\(text, "inspection-message"\)/);
+  assert.match(inspections, /"Elige un plazo posterior al actual\.", "error"\);\s*markInvalid\(due, "inspection-message"\)/);
+  assert.match(styles, /\[aria-invalid="true"\] \{ border-color: var\(--color-danger\) !important; \}/);
+});
+
+test("2.4.2: el título de la página dice la sección activa", () => {
+  const activate = main.slice(main.indexOf("function activateTab"), main.indexOf("function loadTabOnce"));
+  assert.match(activate, /name === "settings" \? "Configuración" : activeTab\?\.textContent\.trim\(\)/);
+  assert.match(activate, /document\.title = `\$\{section\} · CarpetaZ`/);
+});
+
+test("2.5.3: las flechas del calendario no usan un aria-label distinto del texto", () => {
+  for (const [id, name] of [["inspection-prev-month", "Mes anterior"], ["inspection-next-month", "Mes siguiente"]]) {
+    const button = html.match(new RegExp(`<button[^>]*id="${id}"[^>]*>.*?</button>`))?.[0];
+    assert.ok(button, id);
+    assert.doesNotMatch(button, /aria-label/);
+    assert.match(button, new RegExp(`<span class="visually-hidden">${name}</span>`));
+  }
+});
