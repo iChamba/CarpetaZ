@@ -1,3 +1,4 @@
+import logging
 import re
 import sqlite3
 from datetime import date, datetime, timezone
@@ -58,6 +59,63 @@ def _is_admin(handler) -> bool:
         handler.send_error_json("Esta acción requiere permisos de administrador.", 403)
         return False
     return True
+
+
+def _sync_inspection_group(connection, user_id: int, role: str, workflow_role: str, now: str) -> None:
+    """Mantiene al usuario en el grupo Inspección solo si su rol es Inspección.
+
+    Un administrador que ya estaba en el grupo se conserva, porque también puede
+    actuar como inspector.
+    """
+    group = connection.execute(
+        "SELECT id FROM workflow_groups WHERE name = ? COLLATE NOCASE", ("Inspección",),
+    ).fetchone()
+    if workflow_role == "inspeccion":
+        if group:
+            group_id = group["id"]
+        else:
+            group_id = connection.execute(
+                "INSERT INTO workflow_groups (name, created_at) VALUES (?, ?)",
+                ("Inspección", now),
+            ).lastrowid
+        connection.execute(
+            "INSERT OR IGNORE INTO workflow_group_members (group_id, user_id) VALUES (?, ?)",
+            (group_id, user_id),
+        )
+    elif group and role != "admin":
+        connection.execute(
+            "DELETE FROM workflow_group_members WHERE group_id = ? AND user_id = ?",
+            (group["id"], user_id),
+        )
+
+
+def _account_role(selected_role: object) -> tuple[str, str]:
+    """Convierte el rol elegido en pantalla en (role, workflow_role)."""
+    if not isinstance(selected_role, str) or selected_role not in WORKFLOW_ROLES | {"user", "admin"}:
+        raise ValueError("El rol indicado no es válido.")
+    role = "admin" if selected_role == "admin" else "user"
+    return role, selected_role if selected_role in WORKFLOW_ROLES else ""
+
+
+def _account_id(value: object) -> int:
+    if type(value) is not int or value <= 0:
+        raise ValueError("La cuenta indicada no es válida.")
+    return value
+
+
+def _pending_work(connection, user_id: int) -> dict:
+    """Trámites e inspecciones sin terminar que tiene asignados la cuenta."""
+    cases = connection.execute(
+        "SELECT COUNT(*) FROM workflow_cases WHERE status = 'active' "
+        "AND (assigned_user_id = ? OR claimed_by_user_id = ?)",
+        (user_id, user_id),
+    ).fetchone()[0]
+    inspections = connection.execute(
+        "SELECT COUNT(*) FROM inspections WHERE stage != 'completed' "
+        "AND (inspector_id = ? OR second_inspector_id = ?)",
+        (user_id, user_id),
+    ).fetchone()[0]
+    return {"cases": cases, "inspections": inspections}
 
 
 def _valid_name(value: object, label: str, limit: int = 100) -> str:
@@ -672,11 +730,7 @@ class WorkflowRoutes:
             raise ValueError("El usuario solo puede incluir letras, números, punto, guion y guion bajo.")
         display_name = _valid_name(data.get("display_name"), "El nombre", 100)
         password = validate_new_password(data.get("password"))
-        selected_role = data.get("role", "user")
-        if not isinstance(selected_role, str) or selected_role not in WORKFLOW_ROLES | {"user", "admin"}:
-            raise ValueError("El rol indicado no es válido.")
-        role = "admin" if selected_role == "admin" else "user"
-        workflow_role = selected_role if selected_role in WORKFLOW_ROLES else ""
+        role, workflow_role = _account_role(data.get("role", "user"))
         now = _now()
         connection = connect_db()
         try:
@@ -686,22 +740,7 @@ class WorkflowRoutes:
                 "VALUES (?, ?, ?, ?, ?, 1, ?)",
                 (username, display_name, hash_password(password), role, workflow_role, now),
             )
-            if workflow_role == "inspeccion":
-                group = connection.execute(
-                    "SELECT id FROM workflow_groups WHERE name = ? COLLATE NOCASE",
-                    ("Inspección",),
-                ).fetchone()
-                if group:
-                    group_id = group["id"]
-                else:
-                    group_id = connection.execute(
-                        "INSERT INTO workflow_groups (name, created_at) VALUES (?, ?)",
-                        ("Inspección", now),
-                    ).lastrowid
-                connection.execute(
-                    "INSERT INTO workflow_group_members (group_id, user_id) VALUES (?, ?)",
-                    (group_id, cursor.lastrowid),
-                )
+            _sync_inspection_group(connection, cursor.lastrowid, role, workflow_role, now)
             connection.commit()
         except sqlite3.IntegrityError:
             connection.rollback()
@@ -718,6 +757,123 @@ class WorkflowRoutes:
             "role": role,
             "workflow_role": workflow_role,
         }, 201)
+
+    def list_accounts(self) -> None:
+        """Todas las cuentas, activas e inactivas, para la administración de usuarios."""
+        if not _is_admin(self):
+            return
+        connection = connect_db()
+        try:
+            rows = connection.execute(
+                "SELECT id, username, display_name, role, workflow_role, active, created_at "
+                "FROM workflow_users ORDER BY active DESC, display_name COLLATE NOCASE"
+            ).fetchall()
+            accounts = []
+            for row in rows:
+                account = dict(row)
+                account["active"] = bool(account["active"])
+                account["pending"] = _pending_work(connection, row["id"])
+                accounts.append(account)
+        finally:
+            connection.close()
+        self.send_json({"accounts": accounts})
+
+    def update_workflow_user(self, data: dict) -> None:
+        """Cambia el nombre, el rol o el estado (activa o inactiva) de una cuenta."""
+        if not _is_admin(self):
+            return
+        user_id = _account_id(data.get("user_id"))
+        changes = {}
+        if "display_name" in data:
+            changes["display_name"] = _valid_name(data.get("display_name"), "El nombre", 100)
+        if "role" in data:
+            changes["role"], changes["workflow_role"] = _account_role(data.get("role"))
+        if "active" in data:
+            if not isinstance(data.get("active"), bool):
+                raise ValueError("El estado de la cuenta no es válido.")
+            changes["active"] = 1 if data["active"] else 0
+        if not changes:
+            raise ValueError("No hay cambios para guardar.")
+        is_self = user_id == self.current_user["id"]
+        if is_self and (changes.get("active") == 0 or changes.get("role", "admin") != "admin"):
+            raise ValueError("No puedes desactivar tu propia cuenta ni quitarte el rol de administrador.")
+        now = _now()
+        connection = connect_db()
+        try:
+            connection.execute("BEGIN IMMEDIATE")
+            current = connection.execute(
+                "SELECT id, username, display_name, role, workflow_role, active "
+                "FROM workflow_users WHERE id = ?", (user_id,),
+            ).fetchone()
+            if not current:
+                connection.rollback()
+                return self.send_error_json("La cuenta no existe.", 404)
+            new = {**dict(current), **changes}
+            if current["role"] == "admin" and current["active"] and (new["role"] != "admin" or not new["active"]):
+                others = connection.execute(
+                    "SELECT COUNT(*) FROM workflow_users WHERE role = 'admin' AND active = 1 AND id != ?",
+                    (user_id,),
+                ).fetchone()[0]
+                if not others:
+                    raise ValueError("Debe quedar al menos un administrador activo.")
+            connection.execute(
+                "UPDATE workflow_users SET display_name = ?, role = ?, workflow_role = ?, active = ? WHERE id = ?",
+                (new["display_name"], new["role"], new["workflow_role"], new["active"], user_id),
+            )
+            if "role" in changes:
+                _sync_inspection_group(connection, user_id, new["role"], new["workflow_role"], now)
+            if not new["active"]:
+                connection.execute("DELETE FROM workflow_sessions WHERE user_id = ?", (user_id,))
+            pending = _pending_work(connection, user_id)
+            connection.commit()
+        except Exception:
+            connection.rollback()
+            raise
+        finally:
+            connection.close()
+        changed = [key for key in ("display_name", "role", "workflow_role", "active") if current[key] != new[key]]
+        logging.info(
+            "Cuenta %s modificada por %s: %s", current["username"], self.current_user["username"],
+            ", ".join(f"{key} {current[key]!r} -> {new[key]!r}" for key in changed) or "sin cambios",
+        )
+        self.send_json({
+            "id": user_id,
+            "username": current["username"],
+            "display_name": new["display_name"],
+            "role": new["role"],
+            "workflow_role": new["workflow_role"],
+            "active": bool(new["active"]),
+            "pending": pending,
+        })
+
+    def reset_user_password(self, data: dict) -> None:
+        """El administrador define una contraseña nueva para otra cuenta y cierra sus sesiones."""
+        if not _is_admin(self):
+            return
+        user_id = _account_id(data.get("user_id"))
+        if user_id == self.current_user["id"]:
+            raise ValueError("Para cambiar tu propia contraseña usa ⚙ Configuración.")
+        password = validate_new_password(data.get("password"))
+        connection = connect_db()
+        try:
+            row = connection.execute(
+                "SELECT username FROM workflow_users WHERE id = ?", (user_id,),
+            ).fetchone()
+            if not row:
+                return self.send_error_json("La cuenta no existe.", 404)
+            connection.execute(
+                "UPDATE workflow_users SET password_hash = ? WHERE id = ?",
+                (hash_password(password), user_id),
+            )
+            connection.execute("DELETE FROM workflow_sessions WHERE user_id = ?", (user_id,))
+            connection.commit()
+        except Exception:
+            connection.rollback()
+            raise
+        finally:
+            connection.close()
+        logging.info("Contraseña de %s restablecida por %s", row["username"], self.current_user["username"])
+        self.send_json({"id": user_id, "reset": True})
 
     def create_workflow_group(self, data: dict) -> None:
         if not _is_admin(self):

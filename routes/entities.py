@@ -332,7 +332,7 @@ def _build_license_cards(rows) -> list[dict]:
         )
 
         def pick(field: str) -> str:
-            return next((row[field] for row in ordered if row[field]), "")
+            return next((row[field] for row in ordered if row[field]), "")  # noqa: B023 (se usa dentro de la misma vuelta)
 
         cards.append({
             "license_number": number,

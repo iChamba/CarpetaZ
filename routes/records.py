@@ -229,7 +229,7 @@ def _run_certificate_import() -> None:
                         text, pdf_fields = read_pdf_authorization(
                             safe_path,
                             lambda value: (
-                                is_authorization_certificate(safe_path)
+                                is_authorization_certificate(safe_path)  # noqa: B023 (se usa dentro de la misma vuelta)
                                 or is_authorization_individual(value)
                             ),
                         )

@@ -246,6 +246,8 @@ class BaseRequestHandler(BaseHTTPRequestHandler):
                 return self.get_workflow_data(params)
             if parsed.path == "/api/workflow/export":
                 return self.export_workflows()
+            if parsed.path == "/api/workflow/accounts":
+                return self.list_accounts()
             if parsed.path == "/api/users":
                 return self.list_users(params)
             if parsed.path == "/api/entities":
@@ -316,6 +318,10 @@ class BaseRequestHandler(BaseHTTPRequestHandler):
                 return self.update_planning_item(data)
             if parsed.path == "/api/workflow/users":
                 return self.create_workflow_user(data)
+            if parsed.path == "/api/workflow/users/update":
+                return self.update_workflow_user(data)
+            if parsed.path == "/api/workflow/users/password":
+                return self.reset_user_password(data)
             if parsed.path == "/api/workflow/groups":
                 return self.create_workflow_group(data)
             if parsed.path == "/api/workflow/definitions":

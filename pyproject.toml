@@ -1,0 +1,26 @@
+# Configuración de herramientas de desarrollo. La aplicación no usa este archivo
+# para ejecutarse. Instalar con: .venv\Scripts\python.exe -m pip install -r requirements-dev.txt
+# Revisar el código con:       .venv\Scripts\python.exe -m ruff check .
+
+[project]
+name = "carpetaz"
+requires-python = ">=3.12"
+
+[tool.ruff]
+line-length = 120
+target-version = "py312"
+extend-exclude = [".venv", "appdata"]
+
+[tool.ruff.lint]
+# E/W: estilo PEP 8; F: errores (nombres sin definir, importaciones sin uso);
+# B: errores frecuentes de lógica (flake8-bugbear).
+select = ["E", "F", "W", "B"]
+ignore = [
+    "E501",  # largo de línea: se tolera hasta que se adopte un formateador
+    "E731",  # lambdas asignadas: se usan como funciones cortas a propósito
+    "B905",  # zip() sin strict=: agregarlo cambiaría el comportamiento
+]
+
+[tool.ruff.lint.per-file-ignores]
+# Las pruebas configuran variables de entorno antes de importar la aplicación.
+"tests/*" = ["E402"]

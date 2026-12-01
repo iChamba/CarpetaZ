@@ -11,7 +11,7 @@ from catalog import catalog_status, parse_pagination
 from database import connect_db
 from documents import user_folder_from_path
 from extraction import is_authorization_certificate
-from settings import ALLOWED_EXTENSIONS, APP_DATA, DOCUMENT_ROOT
+from settings import APP_DATA, DOCUMENT_ROOT
 
 IMPORTABLE_EXTENSIONS = {".pdf", ".doc", ".docx", ".txt"}
 PREVIEWABLE_EXTENSIONS = {".pdf", ".doc", ".docx", ".txt", ".jpg", ".jpeg", ".png"}

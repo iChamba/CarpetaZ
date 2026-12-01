@@ -288,6 +288,14 @@ main { width: 100%; margin: 0; padding: 24px var(--layout-gutter) 48px; }
 .workflow-admin-grid > form { padding: 12px; border: 1px solid #e8edf4; border-radius: 8px; background: #f8fafc; }
 .workflow-assignment-section { margin: 16px 0; padding: 12px; border: 1px solid #e8edf4; border-radius: 8px; }
 .workflow-assignment-section h4 { margin: 0 0 10px; }
+.workflow-accounts { margin: 16px 0; }
+.workflow-accounts-scroll { overflow-x: auto; }
+.workflow-accounts-table { min-width: 760px; width: 100%; border-collapse: collapse; }
+.workflow-accounts-table th, .workflow-accounts-table td { padding: 8px; text-align: left; vertical-align: middle; border-bottom: 1px solid #eef2f7; }
+.workflow-accounts-table tr.inactive td { color: var(--color-text-muted); }
+.workflow-account-actions { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.workflow-account-password { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.workflow-account-password input { min-width: 180px; }
 .workflow-assignment-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 6px 0; border-top: 1px solid #e8edf4; }
 .workflow-assignment-row span { color: #475569; }
 .workflow-assignment-row select { width: min(100%, 300px); }

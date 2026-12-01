@@ -1,0 +1,8 @@
+# Versiones exactas probadas con CarpetaZ (Python 3.12.10, Windows).
+# setup.bat instala desde este archivo para que cada instalación quede igual.
+# Para actualizar: instalar la versión nueva en una copia, correr las pruebas y,
+# si pasan, regenerar este archivo con: .venv\Scripts\python.exe -m pip freeze
+PyMuPDF==1.28.2
+openpyxl==3.1.5
+et_xmlfile==2.0.0
+pywin32==312; platform_system == "Windows"

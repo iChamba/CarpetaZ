@@ -444,6 +444,19 @@
             <p class="form-help">Las acciones se configuran antes de iniciar trámites en ese flujo.</p>
           </form>
         </div>
+        <section id="workflow-accounts" class="workflow-accounts" aria-labelledby="workflow-accounts-title">
+          <h3 id="workflow-accounts-title">Cuentas</h3>
+          <p class="form-help">Cambia el rol, desactiva o reactiva cuentas y restablece contraseñas. Desactivar una cuenta cierra sus sesiones y le impide entrar; su historial se conserva. Los trámites e inspecciones que tenga pendientes hay que reasignarlos.</p>
+          <div id="workflow-accounts-message" class="notice" role="status"></div>
+          <div class="workflow-accounts-scroll">
+            <table class="workflow-table workflow-accounts-table">
+              <thead>
+                <tr><th scope="col">Nombre</th><th scope="col">Usuario</th><th scope="col">Rol</th><th scope="col">Estado</th><th scope="col">Pendientes</th><th scope="col">Acciones</th></tr>
+              </thead>
+              <tbody id="workflow-accounts-body"></tbody>
+            </table>
+          </div>
+        </section>
         <div id="workflow-stage-assignments"></div>
       </details>
     </section>

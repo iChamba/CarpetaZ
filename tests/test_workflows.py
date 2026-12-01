@@ -1988,3 +1988,116 @@ class WorkflowTests(unittest.TestCase):
         self.assertEqual(auth.get_session_user(token)["username"], "session-user")
         auth.revoke_session(token)
         self.assertIsNone(auth.get_session_user(token))
+
+    # Administración de cuentas: cambio de rol, desactivación y restablecimiento de contraseña.
+
+    def _new_account(self, username, role="inspeccion"):
+        handler = WorkflowHandler(self.admin)
+        handler.create_workflow_user({
+            "username": username, "display_name": f"Cuenta {username}",
+            "password": "password-cuenta-prueba", "role": role,
+        })
+        self.assertEqual(handler.response[0], 201, handler.response)
+        return handler.response[1]["id"]
+
+    def _inspection_group_members(self):
+        connection = connect_db()
+        try:
+            return {
+                row["user_id"] for row in connection.execute(
+                    "SELECT members.user_id FROM workflow_group_members AS members "
+                    "JOIN workflow_groups AS groups ON groups.id = members.group_id "
+                    "WHERE groups.name = 'Inspección'"
+                ).fetchall()
+            }
+        finally:
+            connection.close()
+
+    def test_only_admin_lists_and_manages_accounts(self):
+        user_id = self._new_account("cuenta-sin-permiso", "administracion")
+        secretary = {"id": user_id, "username": "cuenta-sin-permiso", "display_name": "Secretaría",
+                     "role": "user", "workflow_role": "administracion"}
+        handler = WorkflowHandler(secretary)
+        handler.list_accounts()
+        self.assertEqual(handler.response[0], 403)
+        handler.update_workflow_user({"user_id": user_id, "role": "admin"})
+        self.assertEqual(handler.response[0], 403)
+        handler.reset_user_password({"user_id": self.admin_id, "password": "password-nueva-prueba"})
+        self.assertEqual(handler.response[0], 403)
+
+    def test_list_accounts_includes_inactive_ones_and_pending_work(self):
+        user_id = self._new_account("cuenta-listada")
+        handler = WorkflowHandler(self.admin)
+        handler.update_workflow_user({"user_id": user_id, "active": False})
+        handler.list_accounts()
+        accounts = {item["username"]: item for item in handler.response[1]["accounts"]}
+        self.assertFalse(accounts["cuenta-listada"]["active"])
+        self.assertEqual(accounts["cuenta-listada"]["pending"], {"cases": 0, "inspections": 0})
+        self.assertNotIn("password_hash", accounts["cuenta-listada"])
+
+    def test_role_change_updates_permissions_and_inspection_group(self):
+        user_id = self._new_account("cuenta-rol")
+        self.assertIn(user_id, self._inspection_group_members())
+        token = auth.create_session(user_id)
+        handler = WorkflowHandler(self.admin)
+        handler.update_workflow_user({"user_id": user_id, "role": "abogado", "display_name": "Nombre nuevo"})
+        self.assertEqual(handler.response[0], 200, handler.response)
+        self.assertEqual(handler.response[1]["workflow_role"], "abogado")
+        self.assertNotIn(user_id, self._inspection_group_members())
+        session_user = auth.get_session_user(token)
+        self.assertEqual(session_user["workflow_role"], "abogado")
+        self.assertEqual(session_user["display_name"], "Nombre nuevo")
+        handler.update_workflow_user({"user_id": user_id, "role": "inspeccion"})
+        self.assertIn(user_id, self._inspection_group_members())
+        with self.assertRaisesRegex(ValueError, "rol indicado"):
+            handler.update_workflow_user({"user_id": user_id, "role": "superusuario"})
+
+    def test_deactivation_closes_sessions_and_blocks_login(self):
+        user_id = self._new_account("cuenta-baja")
+        token = auth.create_session(user_id)
+        handler = WorkflowHandler(self.admin)
+        handler.update_workflow_user({"user_id": user_id, "active": False})
+        self.assertEqual(handler.response[0], 200, handler.response)
+        self.assertIsNone(auth.get_session_user(token))
+        self.assertIsNone(auth.authenticate("cuenta-baja", "password-cuenta-prueba"))
+        handler.update_workflow_user({"user_id": user_id, "active": True})
+        self.assertIsNotNone(auth.authenticate("cuenta-baja", "password-cuenta-prueba"))
+
+    def test_admin_cannot_lock_themselves_or_the_last_admin_out(self):
+        handler = WorkflowHandler(self.admin)
+        with self.assertRaisesRegex(ValueError, "propia cuenta"):
+            handler.update_workflow_user({"user_id": self.admin_id, "active": False})
+        with self.assertRaisesRegex(ValueError, "propia cuenta"):
+            handler.update_workflow_user({"user_id": self.admin_id, "role": "abogado"})
+        other_admin = self._new_account("otro-admin", "admin")
+        other = WorkflowHandler({**self.admin, "id": other_admin, "username": "otro-admin"})
+        other.update_workflow_user({"user_id": self.admin_id, "role": "abogado"})
+        self.assertEqual(other.response[0], 200, other.response)
+        # Ahora otro-admin es el único administrador activo: nadie puede quitárselo.
+        third = self._new_account("tercer-admin", "admin")
+        connection = connect_db()
+        try:
+            connection.execute("UPDATE workflow_users SET active = 0 WHERE id = ?", (third,))
+            connection.commit()
+        finally:
+            connection.close()
+        with self.assertRaisesRegex(ValueError, "al menos un administrador"):
+            WorkflowHandler({**self.admin, "id": third}).update_workflow_user(
+                {"user_id": other_admin, "active": False}
+            )
+
+    def test_password_reset_replaces_hash_and_closes_sessions(self):
+        user_id = self._new_account("cuenta-clave")
+        token = auth.create_session(user_id)
+        handler = WorkflowHandler(self.admin)
+        with self.assertRaisesRegex(ValueError, "entre 12 y 256"):
+            handler.reset_user_password({"user_id": user_id, "password": "corta"})
+        handler.reset_user_password({"user_id": user_id, "password": "password-restablecida"})
+        self.assertEqual(handler.response, (200, {"id": user_id, "reset": True}))
+        self.assertIsNone(auth.get_session_user(token))
+        self.assertIsNone(auth.authenticate("cuenta-clave", "password-cuenta-prueba"))
+        self.assertIsNotNone(auth.authenticate("cuenta-clave", "password-restablecida"))
+        with self.assertRaisesRegex(ValueError, "Configuración"):
+            handler.reset_user_password({"user_id": self.admin_id, "password": "password-restablecida"})
+        handler.reset_user_password({"user_id": 999999, "password": "password-restablecida"})
+        self.assertEqual(handler.response[0], 404)

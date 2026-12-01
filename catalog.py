@@ -126,10 +126,10 @@ def sync_file_catalog(
                 nonlocal root_errors
                 root_errors += 1
                 try:
-                    relative_location = Path(os.fsdecode(location)).relative_to(root).as_posix()
+                    relative_location = Path(os.fsdecode(location)).relative_to(root).as_posix()  # noqa: B023 (se usa dentro de la misma vuelta)
                 except (TypeError, ValueError):
                     relative_location = ""
-                unreadable.add("" if relative_location == "." else relative_location)
+                unreadable.add("" if relative_location == "." else relative_location)  # noqa: B023 (se usa dentro de la misma vuelta)
                 if root_errors <= 20:
                     logging.warning("Catálogo: no se pudo leer %s: %s", location, error)
 

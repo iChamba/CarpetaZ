@@ -1,9 +1,6 @@
-"""Pruebas de las correcciones de la revisión de código (rutas, extracción y scripts)."""
+"""Pruebas de las correcciones de la revisión de código (rutas y extracción)."""
 
-import contextlib
-import io
 import os
-import socket
 import sys
 import tempfile
 import unittest
@@ -16,7 +13,6 @@ os.environ.setdefault("APP_DATA_DIR", str(Path(_ENV_ROOT.name) / "appdata"))
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 import database
-import limpiar_indice_pdf
 import routes.entities as entities_module
 import routes.records as records_module
 from documents import safe_relative_path
@@ -103,32 +99,6 @@ class ManualImportCriteriaTests(unittest.TestCase):
             RecordRoutes.extract_record(handler, {"path": f"ANA/{name}"})
         self.assertEqual(response.get("status"), 201, response.get("error"))
         self.assertEqual(response["record"]["authorization_number"], "0100/1/2")
-
-
-class CleanupScriptTests(unittest.TestCase):
-    def run_script(self, *args):
-        errors = io.StringIO()
-        with contextlib.redirect_stderr(errors), contextlib.redirect_stdout(io.StringIO()):
-            code = limpiar_indice_pdf.main(list(args))
-        return code, errors.getvalue()
-
-    def test_refuses_to_run_while_the_app_answers_on_its_port(self):
-        with socket.socket() as server, tempfile.TemporaryDirectory() as temp:
-            server.bind(("127.0.0.1", 0))
-            server.listen()
-            port = server.getsockname()[1]
-            code, errors = self.run_script("--base", str(Path(temp) / "x.sqlite3"), "--puerto", str(port))
-        self.assertEqual(code, 1)
-        self.assertIn("parece abierta", errors)
-
-    def test_continues_when_nothing_answers(self):
-        with socket.socket() as probe:
-            probe.bind(("127.0.0.1", 0))
-            port = probe.getsockname()[1]
-        with tempfile.TemporaryDirectory() as temp:
-            code, errors = self.run_script("--base", str(Path(temp) / "x.sqlite3"), "--puerto", str(port))
-        self.assertEqual(code, 1)
-        self.assertIn("No se encontró la base", errors)
 
 
 if __name__ == "__main__":

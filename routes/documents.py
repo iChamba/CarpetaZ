@@ -3,7 +3,6 @@ import os
 import shutil
 import subprocess
 from datetime import datetime
-from pathlib import Path
 from urllib.parse import quote
 
 from catalog import catalog_status, parse_pagination
@@ -11,7 +10,6 @@ from database import connect_db
 from documents import extract_legacy_doc_text, parse_docx, safe_relative_path
 from settings import (
     AppError,
-    ALLOWED_EXTENSIONS,
     APP_DATA,
     DOCUMENT_ROOT,
 )

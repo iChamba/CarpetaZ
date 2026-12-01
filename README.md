@@ -71,17 +71,25 @@ La carpeta de primer nivel identifica al usuario; cada autorización importada q
 
 ## Prueba local segura
 
-1. Instala Python 3.10 o superior en la PC donde se ejecutará la aplicación.
+1. Instala Python 3.12 o superior en la PC donde se ejecutará la aplicación (3.10 y 3.11 ya no tienen soporte o lo pierden pronto).
 2. Ejecuta `setup.bat` una vez.
 3. Copia los documentos que quieras probar a una carpeta local de prueba. No selecciones la carpeta compartida original durante esta etapa.
 4. Ejecuta `start_local.bat`, escribe la ruta de esa copia (por ejemplo `C:\Pruebas\Documentos`) y define la contraseña inicial del administrador (mínimo 12 caracteres).
-5. Abre `http://127.0.0.1:8765` e inicia sesión como `admin`. Desde **Mis Trámites**, el administrador puede crear las demás cuentas individuales.
+5. Abre `http://127.0.0.1:8765` e inicia sesión como `admin`. Desde **Mis Trámites › Administración de usuarios y flujos**, el administrador crea las demás cuentas individuales y, en **Cuentas**, cambia roles, desactiva o reactiva cuentas y restablece contraseñas.
 
 Los archivos se incorporan directamente a las carpetas compartidas, no mediante la aplicación. La aplicación no copia, mueve ni edita sus documentos y no ofrece descarga de los originales. La vista previa envía el contenido al navegador, que puede permitir guardarlo o copiarlo. La base de datos queda dentro de `documentos_locales\appdata`.
 
 La carpeta de entidades se configura con `ENTITY_ROOT`. Si no se define, se usa `3 Entidades Usuarias` junto a la carpeta `documentos_locales`.
 
-Para ejecutar las pruebas incluidas, abre una terminal en esta carpeta y ejecuta `.venv\Scripts\python.exe -m unittest discover -s tests -v`.
+Para ejecutar las pruebas incluidas, abre una terminal en esta carpeta y ejecuta `.venv\Scripts\python.exe -m unittest discover -s tests -v`.
+
+## Dependencias y herramientas de desarrollo
+
+- `requirements-lock.txt`: versiones exactas probadas. `setup.bat` instala desde este archivo para que todas las instalaciones queden iguales.
+- `requirements.txt`: rangos de versiones aceptados, como referencia para actualizar.
+- `requirements-dev.txt`: agrega `ruff`, el revisor de código. Se instala solo en la PC de desarrollo: `.venv\Scripts\python.exe -m pip install -r requirements-dev.txt`.
+- Revisar el código antes de publicar: `.venv\Scripts\python.exe -m ruff check .` (la configuración está en `pyproject.toml`).
+- Para actualizar una dependencia: instalar la versión nueva, correr las pruebas y, si pasan, actualizar `requirements-lock.txt`.
 
 ## Uso desde varias PC
 

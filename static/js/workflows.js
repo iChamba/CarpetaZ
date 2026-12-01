@@ -1158,6 +1158,140 @@ function renderTransitions() {
   container.append(history);
 }
 
+const accountRoleOptions = [...Object.entries(roleLabels), ["admin", "Administrador"]];
+
+function accountRoleValue(account) {
+  return account.role === "admin" ? "admin" : account.workflow_role || "user";
+}
+
+function pendingText(pending) {
+  const parts = [];
+  if (pending.cases) parts.push(`${pending.cases} trámite${pending.cases === 1 ? "" : "s"}`);
+  if (pending.inspections) parts.push(`${pending.inspections} inspección${pending.inspections === 1 ? "" : "es"}`);
+  return parts.join(" y ");
+}
+
+async function postAccount(url, body) {
+  return requestJson(url, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(body),
+  });
+}
+
+function accountPasswordForm(account, actions) {
+  const form = element("form", undefined, "workflow-account-password");
+  const input = document.createElement("input");
+  input.type = "password";
+  input.minLength = 12;
+  input.maxLength = 256;
+  input.required = true;
+  input.autocomplete = "new-password";
+  input.setAttribute("aria-label", `Contraseña nueva para ${account.display_name} (mínimo 12 caracteres)`);
+  input.placeholder = "Contraseña nueva (12+)";
+  const save = element("button", "Guardar contraseña", "button primary small");
+  save.type = "submit";
+  const cancel = makeButton("Cancelar", "cancel-password");
+  cancel.addEventListener("click", () => form.replaceWith(actions));
+  form.append(input, save, cancel);
+  form.addEventListener("submit", async event => {
+    event.preventDefault();
+    try {
+      await postAccount("/api/workflow/users/password", { user_id: account.id, password: input.value });
+      form.replaceWith(actions);
+      setMessage("workflow-accounts-message",
+        `Contraseña de ${account.display_name} restablecida. Se cerraron sus sesiones abiertas.`, "success");
+    } catch (error) {
+      setMessage("workflow-accounts-message", error.message, "error");
+    }
+  });
+  return form;
+}
+
+function accountRow(account) {
+  const isSelf = account.id === data.current_user.id;
+  const row = element("tr", undefined, account.active ? "" : "inactive");
+  row.append(element("td", account.display_name), element("td", account.username));
+
+  const roleCell = element("td");
+  const select = document.createElement("select");
+  select.setAttribute("aria-label", `Rol de ${account.display_name}`);
+  for (const [value, label] of accountRoleOptions) select.append(new Option(label, value));
+  if (accountRoleValue(account) === "user") select.append(new Option("Usuario sin rol", "user"));
+  select.value = accountRoleValue(account);
+  select.disabled = isSelf;
+  if (isSelf) select.title = "No puedes cambiar tu propio rol.";
+  select.addEventListener("change", async () => {
+    try {
+      await postAccount("/api/workflow/users/update", { user_id: account.id, role: select.value });
+      setMessage("workflow-accounts-message", `Rol de ${account.display_name} actualizado.`, "success");
+      await loadAccounts();
+      await loadWorkflowData();
+    } catch (error) {
+      setMessage("workflow-accounts-message", error.message, "error");
+      select.value = accountRoleValue(account);
+    }
+  });
+  roleCell.append(select);
+  row.append(roleCell);
+
+  row.append(element("td", account.active ? "Activa" : "Inactiva"));
+  row.append(element("td", pendingText(account.pending) || "—"));
+
+  const actionsCell = element("td");
+  const actions = element("div", undefined, "workflow-account-actions");
+  if (!isSelf) {
+    const toggle = makeButton(account.active ? "Desactivar" : "Reactivar", "toggle-account",
+      account.active ? "button danger small" : "button secondary small");
+    toggle.addEventListener("click", async () => {
+      if (account.active && toggle.dataset.confirm !== "1") {
+        toggle.dataset.confirm = "1";
+        toggle.textContent = "Confirmar baja";
+        const pending = pendingText(account.pending);
+        setMessage("workflow-accounts-message", pending
+          ? `${account.display_name} tiene ${pending} sin terminar. Pulsa «Confirmar baja» para desactivarla igual.`
+          : `Pulsa «Confirmar baja» para desactivar la cuenta de ${account.display_name}.`, "error");
+        return;
+      }
+      try {
+        const result = await postAccount("/api/workflow/users/update",
+          { user_id: account.id, active: !account.active });
+        const pending = pendingText(result.pending);
+        setMessage("workflow-accounts-message", result.active
+          ? `Cuenta de ${account.display_name} reactivada.`
+          : `Cuenta de ${account.display_name} desactivada.${pending ? ` Reasigna sus ${pending} pendientes.` : ""}`,
+        "success");
+        await loadAccounts();
+        await loadWorkflowData();
+      } catch (error) {
+        setMessage("workflow-accounts-message", error.message, "error");
+      }
+    });
+    const reset = makeButton("Restablecer contraseña", "reset-password");
+    reset.addEventListener("click", () => {
+      const form = accountPasswordForm(account, actions);
+      actions.replaceWith(form);
+      form.querySelector("input").focus();
+    });
+    actions.append(toggle, reset);
+  } else {
+    actions.append(element("span", "Tu cuenta: usa ⚙ Configuración", "form-help"));
+  }
+  actionsCell.append(actions);
+  row.append(actionsCell);
+  return row;
+}
+
+async function loadAccounts() {
+  const body = byId("workflow-accounts-body");
+  try {
+    const result = await requestJson("/api/workflow/accounts");
+    body.replaceChildren(...result.accounts.map(accountRow));
+  } catch (error) {
+    setMessage("workflow-accounts-message", error.message, "error");
+  }
+}
+
 function renderAdmin() {
   const panel = byId("workflow-admin-panel");
   const isAdmin = data.current_user.role === "admin";
@@ -1387,7 +1521,13 @@ export function initWorkflows() {
     username: byId("workflow-username").value.trim(),
     password: byId("workflow-user-password").value,
     role: byId("workflow-user-role").value,
-  }));
+  }), () => { if (byId("workflow-admin-panel").open) loadAccounts(); });
+  byId("workflow-admin-panel").addEventListener("toggle", () => {
+    if (byId("workflow-admin-panel").open) {
+      setMessage("workflow-accounts-message");
+      loadAccounts();
+    }
+  });
   addJsonSubmit("workflow-group-form", "/api/workflow/groups", () => ({
     name: byId("workflow-group-name").value.trim(),
     member_ids: [...byId("workflow-group-members").selectedOptions].map(option => Number(option.value)),
