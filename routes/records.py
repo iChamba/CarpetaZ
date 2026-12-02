@@ -9,6 +9,7 @@ from openpyxl.worksheet.table import Table, TableStyleInfo
 
 from catalog import iter_tree_files
 from database import connect_db
+from excel_export import excel_row
 from documents import (
     extract_legacy_doc_text,
     parse_docx,
@@ -443,7 +444,7 @@ class RecordRoutes:
             ),
         )
         for row in ordered_rows:
-            sheet.append([user_folder_from_path(row["source_path"]), *list(row)])
+            sheet.append(excel_row([user_folder_from_path(row["source_path"]), *list(row)]))
             # El texto viene de documentos externos: se guarda siempre como texto
             # para que un valor que empiece con "=" no se ejecute como fórmula en Excel.
             for cell in sheet[sheet.max_row]:

@@ -17,6 +17,7 @@ from openpyxl.utils import get_column_letter
 
 import settings
 from database import connect_db
+from excel_export import excel_row
 from routes.entities import _entity_name_key
 from routes.inspections import entity_name_or_error
 from inspection_planning import (
@@ -415,7 +416,7 @@ class PlanningRoutes:
         sheet.title = "Planificación"
         sheet.append(columns)
         for item in rows:
-            sheet.append([
+            sheet.append(excel_row([
                 item["institution"], item["practice"], item["department"],
                 _day(item["last_inspection"]), _day(item["next_inspection"]),
                 STATUS_LABELS.get(item["status"], item["status"]), str(item["equipment_count"]),
@@ -423,7 +424,7 @@ class PlanningRoutes:
                 ", ".join(LABELS[field] for field in item["edited"]),
                 item["notes"], ", ".join(f"#{inspection['id']}" for inspection in item["inspections"]),
                 "Sí" if item["in_sheets"] else "No", "; ".join(item["sources"]),
-            ])
+            ]))
         filters = workbook.create_sheet("Filtros")
         for row in (
             ("Filtro", "Valor"),

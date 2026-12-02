@@ -74,6 +74,33 @@ class ExcelExportTests(DatabaseTestCase):
             workbook.close()
 
 
+    def test_control_characters_from_pdfs_do_not_break_the_export(self):
+        connection = database.connect_db()
+        try:
+            connection.execute(
+                "INSERT INTO extracted_records (source_path, created_at, first_name, "
+                "last_name, practice) VALUES (?, '2026-01-01', ?, ?, ?)",
+                ("USUARIO/doc.pdf", "Ana", "Pérez", "SERVICIO\x0cTÉCNICO\x01 DE EQUIPOS"),
+            )
+            connection.commit()
+        finally:
+            connection.close()
+        handler = object.__new__(RecordRoutes)
+        handler.wfile = BytesIO()
+        statuses = []
+        handler.send_response = statuses.append
+        handler.send_header = lambda name, value: None
+        handler.end_headers = lambda: None
+        RecordRoutes.export_records(handler)
+        self.assertEqual(statuses, [200])
+        workbook = load_workbook(BytesIO(handler.wfile.getvalue()))
+        try:
+            values = [cell.value for cell in workbook.active[2]]
+            self.assertIn("SERVICIOTÉCNICO DE EQUIPOS", values)
+        finally:
+            workbook.close()
+
+
 class LoginThrottleTests(unittest.TestCase):
     def test_locks_user_after_repeated_failures_and_success_resets(self):
         throttle = auth.LoginThrottle()

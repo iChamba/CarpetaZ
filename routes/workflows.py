@@ -10,6 +10,7 @@ from openpyxl.utils import get_column_letter
 
 from auth import hash_password, validate_new_password
 from database import connect_db
+from excel_export import excel_row
 from routes.entities import _entity_areas, _entity_name_key
 
 STAGE_ROLES = {
@@ -704,7 +705,7 @@ class WorkflowRoutes:
                     values["delivery_duration_seconds"] = (
                         values["duration_seconds"] if values["event_type"] == "delivered" else None
                     )
-                sheet.append([values[key] for _, key in columns])
+                sheet.append(excel_row([values[key] for _, key in columns]))
                 for cell in next(sheet.iter_rows(min_row=row_index, max_row=row_index)):
                     if isinstance(cell.value, str):
                         cell.data_type = "s"

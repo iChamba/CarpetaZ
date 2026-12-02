@@ -8,6 +8,7 @@ from openpyxl.styles import Alignment, Font, PatternFill
 from openpyxl.utils import get_column_letter
 
 from database import connect_db
+from excel_export import excel_row
 from routes.entities import _entity_areas, _entity_name_key
 
 FIELDS = {
@@ -990,7 +991,7 @@ class InspectionRoutes:
                 )
             for row in rows:
                 values = convert(row)
-                sheet.append([values[key] for _, key in columns])
+                sheet.append(excel_row([values[key] for _, key in columns]))
                 # Texto ingresado por usuarios: nunca se interpreta como fórmula.
                 for cell in sheet[sheet.max_row]:
                     if isinstance(cell.value, str):
