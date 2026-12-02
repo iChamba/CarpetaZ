@@ -46,6 +46,12 @@ class Handler(PlanningRoutes, InspectionRoutes):
 TODAY = date(2026, 11, 24)
 
 
+class _FrozenDate(date):
+    @classmethod
+    def today(cls):
+        return TODAY
+
+
 def write(path: Path, sheets: dict):
     workbook = Workbook()
     workbook.remove(workbook.active)
@@ -527,7 +533,10 @@ class PlanningRouteTests(PlanningTests):
 
     def export(self, user, **params):
         handler = Handler(self.users[user])
-        handler.export_inspection_planning({key: [value] for key, value in params.items()})
+        # La exportación calcula el estado con la fecha del día: se fija en TODAY para que
+        # el resultado no cambie según cuándo se corren las pruebas.
+        with mock.patch("routes.planning.date", _FrozenDate):
+            handler.export_inspection_planning({key: [value] for key, value in params.items()})
         return handler
 
     def test_export_respects_filters_and_stores_text(self):
